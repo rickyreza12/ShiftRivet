@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS conversion_jobs(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),example_id text NOT NULL UNIQUE,route text NOT NULL,source_language text NOT NULL,target_language text NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS verification_runs(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),example_id text NOT NULL REFERENCES conversion_jobs(example_id),status text NOT NULL CHECK(status IN ('passed','failed')),provenance text NOT NULL CHECK(provenance='github_actions_build_check'),checked_at timestamptz NOT NULL DEFAULT now(),cases jsonb NOT NULL);
+CREATE INDEX IF NOT EXISTS verification_example_date_idx ON verification_runs(example_id,checked_at DESC);
+CREATE TABLE IF NOT EXISTS reviews(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),example_id text NOT NULL REFERENCES conversion_jobs(example_id),verification_id uuid NOT NULL REFERENCES verification_runs(id),decision text NOT NULL CHECK(decision IN ('approved','changes_requested')),note text NOT NULL DEFAULT '',created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS reviews_example_date_idx ON reviews(example_id,created_at DESC);
+CREATE OR REPLACE FUNCTION prevent_failed_approval() RETURNS trigger AS $$ BEGIN IF NEW.decision='approved' AND NOT EXISTS(SELECT 1 FROM verification_runs WHERE id=NEW.verification_id AND example_id=NEW.example_id AND status='passed') THEN RAISE EXCEPTION 'Cannot approve failed verification'; END IF; RETURN NEW; END; $$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS enforce_passing_review ON reviews;
+CREATE TRIGGER enforce_passing_review BEFORE INSERT OR UPDATE ON reviews FOR EACH ROW EXECUTE FUNCTION prevent_failed_approval();

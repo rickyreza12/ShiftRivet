@@ -1,0 +1,1 @@
+INSERT INTO conversion_jobs(example_id,route,source_language,target_language) VALUES ('csharp-java','csharp-java','C#','Java'),('python-rust','any-rust','Python','Rust'),('javascript-cpp','any-cpp','JavaScript','C++') ON CONFLICT(example_id) DO NOTHING;
