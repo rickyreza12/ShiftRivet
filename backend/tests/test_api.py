@@ -10,4 +10,4 @@ def test_three_paths_and_bundled_code():
 def test_no_execute_endpoint():
     assert TestClient(app).post("/execute",json={"code":"print(1)"}).status_code==404
 def test_bad_review_rejected():
-    assert TestClient(app).post("/reviews",json={"example_id":"not-an-example","decision":"approved"}).status_code==404
+    assert TestClient(app).post("/reviews",json={"example_id":"not-an-example","decision":"approved"}).status_code==401

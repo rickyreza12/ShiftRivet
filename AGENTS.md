@@ -9,3 +9,5 @@
 - Never commit database secrets or expose them via NEXT_PUBLIC_ variables.
 - Broad language support is roadmap only, not current capability.
 - Add deterministic regression tests for each supported path.
+
+- Keep session cookies HttpOnly and same-origin through the frontend service proxy. Never store passwords or raw session tokens in the database.

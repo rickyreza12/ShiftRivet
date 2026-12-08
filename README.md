@@ -23,4 +23,5 @@ Checks: `python backend/scripts/check.py`, plus frontend `npm run build`. The ch
 5. Approve a passing conversion and refresh to confirm a Neon-persisted review with timestamp.
 6. Explain the security boundary: GitHub Actions compiles checked-in fixtures, the web application never executes code.
 
-This demo has no reviewer authentication, and must not be represented as a production-grade audit system.
+Version 0.2 adds email/password accounts and seven-day opaque sessions. Apply migration 003.sql before deploying. The frontend proxies allowed backend paths through /service to keep session cookies same-origin. Set COOKIE_SECURE=false only for local HTTP. Email verification, password reset, throttling and per-account review isolation are not yet implemented. This remains a portfolio demo, not a production-grade audit system.
+

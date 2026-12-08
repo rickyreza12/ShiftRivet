@@ -3,7 +3,8 @@ from pathlib import Path
 from contextlib import contextmanager
 import psycopg
 from psycopg.rows import dict_row
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends, Request
+from app.auth import router as auth_router, current_account
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -14,6 +15,15 @@ EXAMPLES = [
     dict(id="javascript-cpp",route="any-cpp",source_language="JavaScript",target_language="C++",title="Free shipping boundary",description="Intentional bug: > instead of >= at 100.",expected_status="failed",source_file="source.js",target_file="target.cpp"),
 ]
 app = FastAPI(title="ShiftRivet API")
+app.include_router(auth_router)
+
+@app.middleware("http")
+async def reject_cross_site_writes(request: Request, call_next):
+    if request.method == "POST" and request.headers.get("sec-fetch-site") == "cross-site":
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"detail":"Cross-site write rejected"},status_code=403)
+    return await call_next(request)
+
 app.add_middleware(CORSMiddleware,allow_origins=os.getenv("CORS_ORIGINS","http://localhost:3000").split(","),allow_methods=["GET","POST"],allow_headers=["Content-Type"])
 @contextmanager
 def database():
@@ -56,7 +66,7 @@ class ReviewInput(BaseModel):
     decision:str
     note:str=Field(default="",max_length=2000)
 
-@app.post("/reviews",status_code=201)
+@app.post("/reviews",status_code=201, dependencies=[Depends(current_account)])
 def create_review(body:ReviewInput):
     known(body.example_id)
     if body.decision not in ("approved","changes_requested"): raise HTTPException(422,"Invalid decision")
